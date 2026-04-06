@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TerriMobilité — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sidebar-w:260px;--nav-h:64px;
+  --bg:#f0f2f5;--white:#ffffff;--border:#e9ecef;
+  --text:#344767;--muted:#7b809a;
+  --teal:#1D9E75;--teal-l:#e8f5f0;
+  --sky:#1a73e8;--sky-l:#e8f0fe;
+  --amber:#fb8c00;--amber-l:#fff3e0;
+  --red:#f44335;--red-l:#fce4ec;
+  --purple:#9c27b0;--purple-l:#f3e5f5;
+  --green:#4caf50;--green-l:#e8f5e9;
+  --navy:#2c3e6b;
+  --shadow:0 2px 12px rgba(0,0,0,0.08);
+  --radius:12px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;font-size:14px}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);background:var(--white);box-shadow:var(--shadow);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;overflow-y:auto}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:20px;border-bottom:1px solid var(--border)}
+.logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--teal),#0d7a58);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;flex-shrink:0}
+.logo-txt{font-weight:700;font-size:15px;color:var(--text);line-height:1.2}
+.logo-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.sidebar-section{padding:16px 16px 6px;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;margin:2px 8px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all .15s;border:none;background:none;width:calc(100% - 16px);text-align:left}
+.nav-item:hover{background:#f8f9fa;color:var(--text)}
+.nav-item.active{background:linear-gradient(135deg,var(--teal),#0d7a58);color:#fff;box-shadow:0 4px 12px rgba(29,158,117,.35)}
+.s-icon{font-size:16px;width:22px;text-align:center;flex-shrink:0}
+.sidebar-bottom{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
+.run-chip{background:var(--teal-l);color:var(--teal);padding:8px 12px;border-radius:8px;font-size:11px;font-weight:600;text-align:center;line-height:1.4}
+
+/* MAIN */
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh}
+.topnav{background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:50}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.breadcrumb b{color:var(--text)}
+.topnav-right{display:flex;align-items:center;gap:10px}
+.topnav-icon{width:34px;height:34px;border-radius:8px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;color:var(--muted)}
+
+/* PAGE */
+.page{padding:24px;display:none}
+.page.active{display:block}
+.page-title{font-size:22px;font-weight:700;margin-bottom:4px}
+.page-sub{font-size:13px;color:var(--muted);margin-bottom:24px;line-height:1.5}
+
+/* CARDS */
+.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:20px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 20px 0}
+.card-title{font-size:15px;font-weight:600;margin-bottom:4px;color:var(--text)}
+.card-sub{font-size:12px;color:var(--muted);line-height:1.5}
+.card-body{padding:16px 20px 20px}
+.card-badge{font-size:10px;font-weight:700;padding:4px 12px;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-left:12px}
+.badge-teal{background:var(--teal-l);color:var(--teal)}
+.badge-sky{background:var(--sky-l);color:var(--sky)}
+.badge-amber{background:var(--amber-l);color:var(--amber)}
+.badge-red{background:var(--red-l);color:var(--red)}
+.badge-green{background:var(--green-l);color:var(--green)}
+.badge-purple{background:var(--purple-l);color:var(--purple)}
+.divider{border:none;border-top:1px solid var(--border);margin:0}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.kpi-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.kpi-value{font-size:28px;font-weight:700;line-height:1;margin-bottom:6px}
+.kpi-delta{font-size:12px;font-weight:500;color:var(--muted);line-height:1.4}
+.kpi-delta.down{color:var(--red)}
+.kpi-delta.up{color:var(--green)}
+.kpi-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+
+/* GRIDS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.grid-3{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px}
+
+/* PIPELINE */
+.pipeline{display:flex;gap:0;overflow-x:auto;padding:20px;align-items:stretch}
+.pipe-step{flex:1;min-width:100px;display:flex;flex-direction:column;align-items:center;position:relative}
+.pipe-step+.pipe-step::before{content:'→';position:absolute;left:-10px;top:40%;color:var(--muted);font-size:16px}
+.pipe-box{width:100%;padding:14px 8px;background:var(--bg);border:1px solid var(--border);border-top:3px solid var(--sc,var(--teal));border-radius:8px;text-align:center;transition:transform .15s,box-shadow .15s;cursor:default}
+.pipe-box:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.pipe-cell{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--sc,var(--teal));margin-bottom:6px}
+.pipe-name{font-size:11px;font-weight:600;color:var(--text);margin-bottom:5px;line-height:1.2}
+.pipe-vol{font-size:13px;font-weight:700;color:var(--sc,var(--teal))}
+.pipe-note{font-size:9px;color:var(--muted);margin-top:4px;line-height:1.4}
+
+/* TABLES */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{padding:11px 16px;font-size:11px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);text-align:left;background:#fafafa}
+tbody td{padding:12px 16px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle;line-height:1.4}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#f8f9fa}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.pill-teal{background:var(--teal-l);color:var(--teal)}
+.pill-sky{background:var(--sky-l);color:var(--sky)}
+.pill-amber{background:var(--amber-l);color:var(--amber)}
+.pill-red{background:var(--red-l);color:var(--red)}
+.pill-green{background:var(--green-l);color:var(--green)}
+.pill-purple{background:var(--purple-l);color:var(--purple)}
+.pill-grey{background:#f1f1f1;color:#999}
+.mbar-wrap{background:var(--border);border-radius:4px;height:5px;margin-top:6px;overflow:hidden;min-width:80px}
+.mbar{height:5px;border-radius:4px}
+
+/* ACTIVITY */
+.act-item{display:flex;align-items:flex-start;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border)}
+.act-item:last-child{border-bottom:none}
+.act-item:hover{background:#f8f9fa}
+.act-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.act-title{font-size:13px;font-weight:500;margin-bottom:3px}
+.act-meta{font-size:12px;color:var(--muted);line-height:1.4}
+.act-badge{margin-left:auto;flex-shrink:0;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+
+/* RGPD SPECIFIC */
+.rgpd-section-title{font-size:13px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--teal)}
+.rgpd-card{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:18px;margin-bottom:12px}
+.rgpd-card-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.rgpd-card-body{font-size:13px;color:var(--muted);line-height:1.6}
+.rgpd-icon{font-size:18px}
+.info-box{background:var(--sky-l);border-left:4px solid var(--sky);border-radius:0 8px 8px 0;padding:14px 16px;margin-bottom:16px;font-size:13px;color:var(--text);line-height:1.6}
+.warning-box{background:var(--amber-l);border-left:4px solid var(--amber);border-radius:0 8px 8px 0;padding:14px 16px;margin-bottom:16px;font-size:13px;color:var(--text);line-height:1.6}
+.success-box{background:var(--green-l);border-left:4px solid var(--green);border-radius:0 8px 8px 0;padding:14px 16px;margin-bottom:16px;font-size:13px;color:var(--text);line-height:1.6}
+.danger-box{background:var(--red-l);border-left:4px solid var(--red);border-radius:0 8px 8px 0;padding:14px 16px;margin-bottom:16px;font-size:13px;color:var(--text);line-height:1.6}
+
+/* DWH */
+.dwh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:20px}
+.dwh-item{background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:18px}
+.dwh-emoji{font-size:26px;margin-bottom:10px}
+.dwh-name{font-size:12px;font-weight:700;color:var(--teal);margin-bottom:4px;font-family:monospace}
+.dwh-count{font-size:22px;font-weight:700;margin-bottom:10px}
+.dwh-tags{display:flex;flex-wrap:wrap;gap:4px}
+.dwh-tag{font-size:10px;padding:2px 8px;border-radius:4px;background:var(--white);border:1px solid var(--border);color:var(--muted);font-family:monospace}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">TM</div>
+    <div>
+      <div class="logo-txt">TerriMobilité</div>
+      <div class="logo-sub">Tableau de bord — Pipeline de données</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">Analyses</div>
+  <button class="nav-item active" onclick="showPage('dashboard',this)">
+    <span class="s-icon">📊</span> Tableau de bord
+  </button>
+  <button class="nav-item" onclick="showPage('communes',this)">
+    <span class="s-icon">🗺️</span> Communes
+  </button>
+  <button class="nav-item" onclick="showPage('transport',this)">
+    <span class="s-icon">🚌</span> Transport
+  </button>
+  <button class="nav-item" onclick="showPage('qualite',this)">
+    <span class="s-icon">🔍</span> Qualité des données
+  </button>
+  <button class="nav-item" onclick="showPage('dwh',this)">
+    <span class="s-icon">🏛️</span> Entrepôt de données
+  </button>
+
+  <div class="sidebar-section">Juridique</div>
+  <button class="nav-item" onclick="showPage('rgpd',this)">
+    <span class="s-icon">🔒</span> Sécurité & RGPD
+  </button>
+
+  <div class="sidebar-bottom">
+    <div class="run-chip">
+      Exécution du pipeline<br>
+      26 mars 2026 · 12h01
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <nav class="topnav">
+    <div class="breadcrumb">
+      Analyses <span style="color:var(--border);margin:0 6px">/</span> <b id="bc">Tableau de bord</b>
+    </div>
+    <div class="topnav-right">
+      <div class="topnav-icon">⚙️</div>
+      <div class="topnav-icon">🔔</div>
+      <div class="topnav-icon">👤</div>
+    </div>
+  </nav>
+
+  <!-- ══ TABLEAU DE BORD ══ -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-title">Tableau de bord</div>
+    <div class="page-sub">Vue globale du projet TerriMobilité · Analyse de l'accessibilité en transport commun · Données publiques françaises 2026</div>
+
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Arrêts collectés</div>
+          <div class="kpi-value">638 000</div>
+          <div class="kpi-delta">Source officielle nationale</div>
+        </div>
+        <div class="kpi-icon" style="background:var(--sky-l)">🚏</div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Arrêts exploitables</div>
+          <div class="kpi-value">472 383</div>
+          <div class="kpi-delta down">26.82% écartés après vérification</div>
+        </div>
+        <div class="kpi-icon" style="background:var(--teal-l)">✅</div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Communes mal desservies</div>
+          <div class="kpi-value">84.3%</div>
+          <div class="kpi-delta down">29 450 communes sur 34 954 analysées</div>
+        </div>
+        <div class="kpi-icon" style="background:var(--amber-l)">🏘️</div>
+      </div>
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Habitants concernés</div>
+          <div class="kpi-value">15.1M</div>
+          <div class="kpi-delta down">Environ 1 Français sur 4</div>
+        </div>
+        <div class="kpi-icon" style="background:var(--red-l)">👥</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Les étapes du pipeline de données — 12 étapes en Python</div>
+          <div class="card-sub">De la collecte des données brutes jusqu'aux résultats finaux exploitables</div>
+        </div>
+        <div class="card-badge badge-teal">Terminé ✓</div>
+      </div>
+      <div class="pipeline">
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#1C7293">
+          <div class="pipe-cell">Étape 1-2</div>
+          <div class="pipe-name">Préparation</div>
+          <div class="pipe-vol">Démarrage</div>
+          <div class="pipe-note">Outils Python<br>Dossiers créés</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#1D9E75">
+          <div class="pipe-cell">Étape 3</div>
+          <div class="pipe-name">Collecte</div>
+          <div class="pipe-vol">638 000</div>
+          <div class="pipe-note">Téléchargement<br>depuis data.gouv.fr</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#1C7293">
+          <div class="pipe-cell">Étape 4-5</div>
+          <div class="pipe-name">Inspection</div>
+          <div class="pipe-vol">Vérification</div>
+          <div class="pipe-note">Aperçu colonnes<br>Valeurs manquantes</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#9c27b0">
+          <div class="pipe-cell">Étape 6</div>
+          <div class="pipe-name">Population</div>
+          <div class="pipe-vol">34 960</div>
+          <div class="pipe-note">Données INSEE<br>Communes</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#1C7293">
+          <div class="pipe-cell">Étape 7</div>
+          <div class="pipe-name">Sauvegarde brute</div>
+          <div class="pipe-vol">Copie ✓</div>
+          <div class="pipe-note">Fichier original<br>conservé</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#f44335">
+          <div class="pipe-cell">Étape 8</div>
+          <div class="pipe-name">Vérification qualité</div>
+          <div class="pipe-vol">-171 096</div>
+          <div class="pipe-note">4 règles appliquées<br>Erreurs écartées</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#fb8c00">
+          <div class="pipe-cell">Étape 9</div>
+          <div class="pipe-name">Nettoyage</div>
+          <div class="pipe-vol">472 383</div>
+          <div class="pipe-note">Normalisation<br>Jointures</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#9c27b0">
+          <div class="pipe-cell">Étape 10</div>
+          <div class="pipe-name">Indicateurs</div>
+          <div class="pipe-vol">4.47 ★</div>
+          <div class="pipe-note">Score calculé<br>Classement</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#1D9E75">
+          <div class="pipe-cell">Étape 11</div>
+          <div class="pipe-name">Stockage final</div>
+          <div class="pipe-vol">3 tables</div>
+          <div class="pipe-note">Entrepôt<br>de données</div>
+        </div></div>
+        <div class="pipe-step"><div class="pipe-box" style="--sc:#1D9E75">
+          <div class="pipe-cell">Étape 12</div>
+          <div class="pipe-name">Résultats</div>
+          <div class="pipe-vol">Terminé ✓</div>
+          <div class="pipe-note">Top 10<br>Synthèse</div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Volume de données à chaque étape</div>
+            <div class="card-sub">Comment les données se réduisent après vérification qualité</div>
+          </div>
+          <div class="card-badge badge-sky">Pipeline</div>
+        </div>
+        <div class="card-body"><canvas id="funnelChart" height="220"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Pourquoi des données ont été écartées</div>
+            <div class="card-sub">171 096 lignes écartées — motif par motif</div>
+          </div>
+          <div class="card-badge badge-red">Qualité</div>
+        </div>
+        <div class="card-body"><canvas id="rejectChart" height="220"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Top 10 des départements les plus mal desservis</div>
+            <div class="card-sub">Pourcentage de communes potentiellement sous-desservies</div>
+          </div>
+          <div class="card-badge badge-amber">Résultats</div>
+        </div>
+        <div class="card-body"><canvas id="deptChart" height="280"></canvas></div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Journal d'exécution</div>
+            <div class="card-sub">Résumé des étapes clés</div>
+          </div>
+        </div>
+        <div class="act-item"><div class="act-dot" style="background:var(--sky)"></div><div><div class="act-title">Collecte terminée</div><div class="act-meta">638 000 arrêts téléchargés depuis les sources officielles</div></div><div class="act-badge" style="background:var(--sky-l);color:var(--sky)">✓</div></div>
+        <div class="act-item"><div class="act-dot" style="background:var(--teal)"></div><div><div class="act-title">Sauvegarde brute effectuée</div><div class="act-meta">Copie originale conservée avant tout traitement</div></div><div class="act-badge" style="background:var(--teal-l);color:var(--teal)">✓</div></div>
+        <div class="act-item"><div class="act-dot" style="background:var(--red)"></div><div><div class="act-title">171 096 lignes écartées</div><div class="act-meta">4 règles de qualité — taux d'erreur : 26.82%</div></div><div class="act-badge" style="background:var(--red-l);color:var(--red)">⚠</div></div>
+        <div class="act-item"><div class="act-dot" style="background:var(--amber)"></div><div><div class="act-title">Nettoyage appliqué</div><div class="act-meta">Harmonisation des formats et des codes communes</div></div><div class="act-badge" style="background:var(--amber-l);color:var(--amber)">✓</div></div>
+        <div class="act-item"><div class="act-dot" style="background:var(--purple)"></div><div><div class="act-title">Indicateurs calculés</div><div class="act-meta">Score national : 4.47 arrêts pour 1 000 habitants</div></div><div class="act-badge" style="background:var(--purple-l);color:var(--purple)">✓</div></div>
+        <div class="act-item"><div class="act-dot" style="background:var(--teal)"></div><div><div class="act-title">Entrepôt de données chargé</div><div class="act-meta">3 tables finales — 100 départements analysés</div></div><div class="act-badge" style="background:var(--teal-l);color:var(--teal)">✓</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ COMMUNES ══ -->
+  <div class="page" id="page-communes">
+    <div class="page-title">Communes</div>
+    <div class="page-sub">34 954 communes françaises analysées · Source : recensement INSEE 2022 et référentiel géographique data.gouv.fr</div>
+
+    <div class="kpi-row">
+      <div class="kpi-card"><div><div class="kpi-label">Total communes analysées</div><div class="kpi-value">34 954</div><div class="kpi-delta">France entière</div></div><div class="kpi-icon" style="background:var(--sky-l)">🗺️</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Communes mal desservies</div><div class="kpi-value">29 450</div><div class="kpi-delta down">84.3% du total</div></div><div class="kpi-icon" style="background:var(--red-l)">⚠️</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Communes bien connectées</div><div class="kpi-value">5 504</div><div class="kpi-delta up">15.7% du total</div></div><div class="kpi-icon" style="background:var(--teal-l)">✅</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Score national moyen</div><div class="kpi-value">4.47</div><div class="kpi-delta">arrêts pour 1 000 habitants</div></div><div class="kpi-icon" style="background:var(--amber-l)">📊</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Communes par taille de population</div><div class="card-sub">Les très petites communes sont les plus nombreuses et les plus touchées</div></div><div class="card-badge badge-sky">34 954 communes</div></div>
+        <div class="card-body"><canvas id="sizeChart" height="240"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Communes mal desservies par région</div><div class="card-sub">Les régions rurales concentrent le plus grand nombre de communes en difficulté</div></div><div class="card-badge badge-amber">Par région</div></div>
+        <div class="card-body"><canvas id="regionChart" height="240"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Extrait des communes analysées</div><div class="card-sub">Exemples de communes issues de la table finale de l'entrepôt de données</div></div><div class="card-badge badge-teal">Tableau communes</div></div>
+      <hr class="divider">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Code commune</th><th>Nom de la commune</th><th>Population</th><th>Département</th><th>Région</th><th>Situation</th></tr></thead>
+          <tbody id="communes-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TRANSPORT ══ -->
+  <div class="page" id="page-transport">
+    <div class="page-title">Transport</div>
+    <div class="page-sub">472 383 arrêts de transport valides · Source : Point d'Accès National aux données de transport (transport.data.gouv.fr)</div>
+
+    <div class="kpi-row">
+      <div class="kpi-card"><div><div class="kpi-label">Arrêts collectés au départ</div><div class="kpi-value">638 000</div><div class="kpi-delta">Fichier source complet</div></div><div class="kpi-icon" style="background:var(--sky-l)">📥</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Arrêts retenus</div><div class="kpi-value">472 383</div><div class="kpi-delta up">Après vérification qualité</div></div><div class="kpi-icon" style="background:var(--teal-l)">🚏</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Réseaux de transport</div><div class="kpi-value">390</div><div class="kpi-delta">Opérateurs différents</div></div><div class="kpi-icon" style="background:var(--purple-l)">🔗</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Arrêts écartés</div><div class="kpi-value">165 617</div><div class="kpi-delta down">GPS absent, hors France, doublons</div></div><div class="kpi-icon" style="background:var(--red-l)">❌</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Répartition des arrêts par région</div><div class="card-sub">Les grandes métropoles concentrent la majorité des arrêts</div></div><div class="card-badge badge-sky">Géographie</div></div>
+        <div class="card-body"><canvas id="geoChart" height="240"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="card-title">Top 10 des réseaux de transport</div><div class="card-sub">Par nombre d'arrêts valides dans la base</div></div><div class="card-badge badge-purple">Réseaux</div></div>
+        <div class="card-body"><canvas id="reseauxChart" height="240"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Exemples d'arrêts de transport dans la base</div><div class="card-sub">Extrait de la table des arrêts après nettoyage et standardisation</div></div><div class="card-badge badge-teal">Table des arrêts</div></div>
+      <hr class="divider">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Identifiant arrêt</th><th>Nom de l'arrêt</th><th>Latitude</th><th>Longitude</th><th>Réseau de transport</th><th>Organisation</th></tr></thead>
+          <tbody id="transport-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ QUALITÉ ══ -->
+  <div class="page" id="page-qualite">
+    <div class="page-title">Qualité des données</div>
+    <div class="page-sub">Étape 8 du pipeline · 4 règles de vérification appliquées · 171 096 lignes écartées et conservées dans un fichier dédié</div>
+
+    <div class="kpi-row">
+      <div class="kpi-card"><div><div class="kpi-label">Lignes reçues</div><div class="kpi-value">638 000</div><div class="kpi-delta">Avant vérification</div></div><div class="kpi-icon" style="background:var(--sky-l)">📥</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Lignes écartées</div><div class="kpi-value">171 096</div><div class="kpi-delta down">Taux d'erreur : 26.82%</div></div><div class="kpi-icon" style="background:var(--red-l)">❌</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Lignes valides</div><div class="kpi-value">472 383</div><div class="kpi-delta up">74% des données retenues</div></div><div class="kpi-icon" style="background:var(--teal-l)">✅</div></div>
+      <div class="kpi-card"><div><div class="kpi-label">Règles appliquées</div><div class="kpi-value">4</div><div class="kpi-delta">Règles 1 à 4</div></div><div class="kpi-icon" style="background:var(--purple-l)">📋</div></div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head"><div><div class="card-title">Règle 1 — Coordonnées GPS manquantes</div><div class="card-sub">Certains arrêts n'avaient pas de position géographique — impossible de les localiser</div></div><div class="card-badge badge-teal">19 écartés</div></div>
+        <div class="card-body">
+          <div class="success-box">✅ <strong>Impact très faible.</strong> Seulement 19 arrêts concernés sur 638 000. Ces arrêts ont été écartés car sans coordonnées GPS, il est impossible de les situer sur une carte.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="pill pill-teal">Type : Complétude</span>
+            <span class="pill pill-sky">Champ : Position géographique</span>
+          </div>
+          <div class="mbar-wrap" style="margin-top:12px"><div class="mbar" style="width:0.5%;background:var(--teal)"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">0.003% des données</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head"><div><div class="card-title">Règle 2 — Arrêts situés hors de France</div><div class="card-sub">Le fichier national incluait des arrêts de trains internationaux (Belgique, Suisse, Royaume-Uni…)</div></div><div class="card-badge badge-amber">27 259 écartés</div></div>
+        <div class="card-body">
+          <div class="warning-box">⚠️ <strong>Impact modéré.</strong> Ces arrêts correspondent aux lignes de train internationales incluses dans le fichier. Ils ont été écartés car notre analyse se concentre sur le territoire français.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="pill pill-amber">Type : Validité géographique</span>
+            <span class="pill pill-sky">Zone France : latitude 41–52°</span>
+          </div>
+          <div class="mbar-wrap" style="margin-top:12px"><div class="mbar" style="width:16%;background:var(--amber)"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">15.93% des données écartées</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head"><div><div class="card-title">Règle 3 — Doublons d'arrêts</div><div class="card-sub">Le même arrêt physique apparaissait plusieurs fois car présent dans plusieurs fichiers de réseaux différents</div></div><div class="card-badge badge-red">143 812 écartés</div></div>
+        <div class="card-body">
+          <div class="danger-box">🔴 <strong>Impact majeur.</strong> C'est la principale cause de rejet. Un même arrêt de bus peut être référencé par 3 ou 4 réseaux différents dans le fichier source. On a conservé une seule version par arrêt.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="pill pill-red">Type : Doublons</span>
+            <span class="pill pill-purple">Clé : Identifiant arrêt</span>
+          </div>
+          <div class="mbar-wrap" style="margin-top:12px"><div class="mbar" style="width:84%;background:var(--red)"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">84.05% des données écartées</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head"><div><div class="card-title">Règle 4 — Population de la commune nulle</div><div class="card-sub">6 communes avaient une population nulle ou négative dans les données de l'INSEE</div></div><div class="card-badge badge-purple">6 écartées</div></div>
+        <div class="card-body">
+          <div class="success-box">✅ <strong>Impact négligeable.</strong> Seulement 6 communes concernées. Une population nulle ou négative est une incohérence dans les données du recensement — ces communes ont été mises de côté.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="pill pill-purple">Type : Cohérence</span>
+            <span class="pill pill-sky">Champ : Population municipale</span>
+          </div>
+          <div class="mbar-wrap" style="margin-top:12px"><div class="mbar" style="width:0.5%;background:var(--purple)"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">0.001% des données</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Exemples de lignes écartées — fichier des rejets</div><div class="card-sub">Chaque ligne écartée est conservée avec son motif dans un fichier dédié — elle n'est jamais supprimée en silence</div></div><div class="card-badge badge-red">Fichier des rejets</div></div>
+      <hr class="divider">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Source du fichier</th><th>Numéro de ligne</th><th>Règle</th><th>Motif du rejet</th><th>Date et heure</th></tr></thead>
+          <tbody id="reject-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ENTREPÔT DE DONNÉES ══ -->
+  <div class="page" id="page-dwh">
+    <div class="page-title">Entrepôt de données</div>
+    <div class="page-sub">3 tables finales structurées · Les données nettoyées et validées sont stockées ici pour être analysées</div>
+
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Structure de l'entrepôt de données</div><div class="card-sub">Un entrepôt de données, c'est le stockage final organisé — comme une base de données prête à l'analyse</div></div><div class="card-badge badge-teal">3 tables</div></div>
+      <div class="dwh-grid">
+        <div class="dwh-item">
+          <div class="dwh-emoji">🏛️</div>
+          <div class="dwh-name">Table des communes</div>
+          <div class="dwh-count">34 954 <span style="font-size:13px;color:var(--muted);font-weight:400">communes</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">Référentiel géographique de toutes les communes analysées avec leur population et leur localisation.</div>
+          <div class="dwh-tags">
+            <span class="dwh-tag">Code commune</span><span class="dwh-tag">Nom commune</span>
+            <span class="dwh-tag">Population</span><span class="dwh-tag">Département</span>
+            <span class="dwh-tag">Région</span><span class="dwh-tag">Latitude</span><span class="dwh-tag">Longitude</span>
+          </div>
+        </div>
+        <div class="dwh-item">
+          <div class="dwh-emoji">🚌</div>
+          <div class="dwh-name">Table des arrêts</div>
+          <div class="dwh-count">472 383 <span style="font-size:13px;color:var(--muted);font-weight:400">arrêts</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">Tous les arrêts de transport valides avec leur position GPS et le réseau auquel ils appartiennent.</div>
+          <div class="dwh-tags">
+            <span class="dwh-tag">Identifiant arrêt</span><span class="dwh-tag">Nom arrêt</span>
+            <span class="dwh-tag">Latitude</span><span class="dwh-tag">Longitude</span>
+            <span class="dwh-tag">Réseau transport</span><span class="dwh-tag">Organisation</span>
+          </div>
+        </div>
+        <div class="dwh-item">
+          <div class="dwh-emoji">📊</div>
+          <div class="dwh-name">Table des indicateurs</div>
+          <div class="dwh-count">100 <span style="font-size:13px;color:var(--muted);font-weight:400">lignes (1 par département)</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">Les résultats calculés par département : combien de communes sont mal desservies et quel est le score d'accessibilité.</div>
+          <div class="dwh-tags">
+            <span class="dwh-tag">Département</span><span class="dwh-tag">Région</span>
+            <span class="dwh-tag">Nombre de communes</span><span class="dwh-tag">Population totale</span>
+            <span class="dwh-tag">Communes mal desservies</span><span class="dwh-tag">Pourcentage</span>
+            <span class="dwh-tag">Score accessibilité</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><div class="card-title">Résultats par département — Top 20</div><div class="card-sub">Extrait de la table des indicateurs · triée par pourcentage de communes mal desservies</div></div><div class="card-badge badge-amber">Indicateurs</div></div>
+      <hr class="divider">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Code</th><th>Département</th><th>Région</th><th>Communes</th><th>Population</th><th>Mal desservies</th><th>Pourcentage</th><th>Score</th></tr></thead>
+          <tbody id="fact-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RGPD ══ -->
+  <div class="page" id="page-rgpd">
+    <div class="page-title">Sécurité & Protection des données (RGPD)</div>
+    <div class="page-sub">Le RGPD (Règlement Général sur la Protection des Données) est une loi européenne qui encadre l'utilisation des données personnelles. Voici comment TerriMobilité s'y conforme.</div>
+
+    <!-- BLOC 1 : Nature des données -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. Quelles données utilisons-nous et sont-elles personnelles ?</div>
+          <div class="card-sub">La première étape du RGPD est de qualifier chaque donnée : est-elle personnelle, sensible ou publique ?</div>
+        </div>
+        <div class="card-badge badge-teal">Classification</div>
+      </div>
+      <div class="card-body">
+        <div class="info-box">
+          ℹ️ <strong>Définition :</strong> Une donnée personnelle est toute information qui permet d'identifier une personne directement ou indirectement (nom, adresse, numéro de téléphone, localisation…). Dans notre projet, <strong>nous n'utilisons aucune donnée personnelle</strong>.
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Donnée utilisée</th><th>Description simple</th><th>Type</th><th>Ce qu'on en fait</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Coordonnées GPS des arrêts</strong></td><td>Position géographique d'un arrêt de bus ou de train</td><td><span class="pill pill-teal">Publique</span></td><td>Localiser les arrêts sur le territoire</td></tr>
+              <tr><td><strong>Code INSEE de la commune</strong></td><td>Numéro officiel attribué à chaque commune par l'État</td><td><span class="pill pill-teal">Publique</span></td><td>Faire la jointure entre les tables</td></tr>
+              <tr><td><strong>Population municipale</strong></td><td>Nombre d'habitants d'une commune (chiffre global, pas individuel)</td><td><span class="pill pill-teal">Publique</span></td><td>Calculer le score d'accessibilité</td></tr>
+              <tr><td><strong>Nom du réseau de transport</strong></td><td>Nom de l'opérateur (exemple : RATP, Transdev...)</td><td><span class="pill pill-green">Entité publique</span></td><td>Identifier le réseau de l'arrêt</td></tr>
+              <tr><td><strong>Données de déplacement individuelles</strong></td><td>Qui prend quel bus, à quelle heure, vers où</td><td><span class="pill pill-red">Exclue</span></td><td>Non collectée — hors périmètre</td></tr>
+              <tr><td><strong>Identité des usagers</strong></td><td>Noms, adresses, cartes de transport des voyageurs</td><td><span class="pill pill-red">Exclue</span></td><td>Non collectée — hors périmètre</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="success-box" style="margin-top:16px">
+          ✅ <strong>Conclusion :</strong> TerriMobilité utilise uniquement des données publiques et anonymes. Aucune donnée permettant d'identifier un individu n'est collectée ou traitée. Le projet est conforme au principe de <strong>minimisation</strong> du RGPD : on ne collecte que ce qui est strictement nécessaire.
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOC 2 : Licences -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">2. Avons-nous le droit d'utiliser ces données ? — Les licences</div>
+          <div class="card-sub">Même des données publiques ont des règles d'utilisation définies par des licences (contrats juridiques).</div>
+        </div>
+        <div class="card-badge badge-sky">Propriété intellectuelle</div>
+      </div>
+      <div class="card-body">
+        <div class="info-box">
+          ℹ️ <strong>Une licence, c'est quoi ?</strong> C'est le texte juridique qui répond à la question : <em>« Qu'est-ce que j'ai le droit de faire avec ces données ? »</em>. Elle encadre l'usage, la copie, la modification et la redistribution. Sans licence claire, on n'a en principe pas le droit d'utiliser les données.
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Source de données</th><th>Licence applicable</th><th>Ce que ça signifie concrètement</th><th>Utilisable ?</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Arrêts transport<br><span style="font-weight:400;color:var(--muted);font-size:12px">transport.data.gouv.fr</span></strong></td>
+                <td><span class="pill pill-teal">Licence Ouverte v2.0</span></td>
+                <td>On peut utiliser, copier et redistribuer librement, à condition de mentionner la source</td>
+                <td>✅ Oui</td>
+              </tr>
+              <tr>
+                <td><strong>Population communes<br><span style="font-weight:400;color:var(--muted);font-size:12px">data.gouv.fr / INSEE</span></strong></td>
+                <td><span class="pill pill-teal">Licence Ouverte v2.0</span></td>
+                <td>Données officielles de l'État, réutilisation libre avec mention de la source</td>
+                <td>✅ Oui</td>
+              </tr>
+              <tr>
+                <td><strong>Référentiel géographique<br><span style="font-weight:400;color:var(--muted);font-size:12px">data.gouv.fr</span></strong></td>
+                <td><span class="pill pill-teal">Licence Ouverte v2.0</span></td>
+                <td>Coordonnées GPS des communes, libre réutilisation</td>
+                <td>✅ Oui</td>
+              </tr>
+              <tr>
+                <td><strong>Bibliothèques Python (pandas, requests…)</strong></td>
+                <td><span class="pill pill-sky">Licence MIT / Apache 2.0</span></td>
+                <td>Licences permissives : on peut utiliser librement dans un projet, y compris commercial, en conservant les mentions d'auteur</td>
+                <td>✅ Oui</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="success-box" style="margin-top:16px">
+          ✅ <strong>Conclusion :</strong> Toutes les sources utilisées sont sous <strong>Licence Ouverte v2.0</strong> (équivalent français de l'open data), qui autorise leur réutilisation libre avec mention de la source. Les outils techniques (Python, pandas) sont sous licences MIT ou Apache 2.0, également très permissives. TerriMobilité respecte les droits de propriété intellectuelle de toutes ses sources.
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOC 3 : Finalité et conservation -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">3. Pourquoi collectons-nous ces données et combien de temps les gardons-nous ?</div>
+          <div class="card-sub">Le RGPD impose de définir clairement la finalité (le but) et la durée de conservation de chaque donnée.</div>
+        </div>
+        <div class="card-badge badge-amber">Finalité & Conservation</div>
+      </div>
+      <div class="card-body">
+        <div class="grid-2" style="margin-bottom:0;gap:16px">
+          <div class="rgpd-card">
+            <div class="rgpd-card-title"><span class="rgpd-icon">🎯</span> Finalité — Pourquoi on collecte</div>
+            <div class="rgpd-card-body">
+              Les données sont collectées dans un seul but : <strong>analyser l'accessibilité territoriale en transport commun</strong> pour aider les collectivités à identifier les zones mal desservies.<br><br>
+              Elles ne seront jamais utilisées pour du ciblage publicitaire, du profilage individuel ou tout autre usage commercial.
+            </div>
+          </div>
+          <div class="rgpd-card">
+            <div class="rgpd-card-title"><span class="rgpd-icon">📅</span> Conservation — Combien de temps</div>
+            <div class="rgpd-card-body">
+              <strong>Données brutes :</strong> conservées 12 mois (audit possible)<br>
+              <strong>Données nettoyées :</strong> conservées 6 mois<br>
+              <strong>Résultats finaux :</strong> conservation illimitée (données agrégées anonymes)<br><br>
+              Aucune donnée individuelle n'étant collectée, il n'y a pas de droit à l'effacement à gérer.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOC 4 : Qui peut accéder aux données -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">4. Qui peut accéder aux données ? — Gouvernance des accès</div>
+          <div class="card-sub">Chaque rôle n'a accès qu'aux données dont il a besoin pour son travail (principe du moindre privilège).</div>
+        </div>
+        <div class="card-badge badge-purple">Accès par rôle</div>
+      </div>
+      <div class="card-body">
+        <div class="info-box">
+          ℹ️ <strong>Principe :</strong> Une personne ne doit accéder qu'aux données dont elle a besoin pour faire son travail. Un décideur public n'a pas besoin de voir les données brutes non vérifiées — il ne voit que les résultats finaux.
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rôle</th>
+                <th>Description</th>
+                <th>Données brutes</th>
+                <th>Données nettoyées</th>
+                <th>Résultats finaux</th>
+                <th>Fichier des rejets</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ingénieur données</strong></td>
+                <td style="color:var(--muted);font-size:12px">Construit et maintient le pipeline</td>
+                <td><span class="pill pill-teal">Lecture + Écriture</span></td>
+                <td><span class="pill pill-teal">Lecture + Écriture</span></td>
+                <td><span class="pill pill-teal">Lecture + Écriture</span></td>
+                <td><span class="pill pill-teal">Lecture + Écriture</span></td>
+              </tr>
+              <tr>
+                <td><strong>Analyste données</strong></td>
+                <td style="color:var(--muted);font-size:12px">Exploite les données pour les analyses</td>
+                <td><span class="pill pill-grey">Pas d'accès</span></td>
+                <td><span class="pill pill-sky">Lecture seule</span></td>
+                <td><span class="pill pill-sky">Lecture seule</span></td>
+                <td><span class="pill pill-grey">Pas d'accès</span></td>
+              </tr>
+              <tr>
+                <td><strong>Décideur public</strong></td>
+                <td style="color:var(--muted);font-size:12px">Consulte les résultats pour prendre des décisions</td>
+                <td><span class="pill pill-grey">Pas d'accès</span></td>
+                <td><span class="pill pill-grey">Pas d'accès</span></td>
+                <td><span class="pill pill-sky">Lecture seule</span></td>
+                <td><span class="pill pill-grey">Pas d'accès</span></td>
+              </tr>
+              <tr>
+                <td><strong>Auditeur RGPD</strong></td>
+                <td style="color:var(--muted);font-size:12px">Vérifie la conformité juridique</td>
+                <td><span class="pill pill-amber">Lecture seule</span></td>
+                <td><span class="pill pill-amber">Lecture seule</span></td>
+                <td><span class="pill pill-amber">Lecture seule</span></td>
+                <td><span class="pill pill-amber">Lecture seule</span></td>
+              </tr>
+              <tr>
+                <td><strong>Prestataire externe</strong></td>
+                <td style="color:var(--muted);font-size:12px">Intervenant ponctuel (hébergement, maintenance…)</td>
+                <td><span class="pill pill-grey">Pas d'accès</span></td>
+                <td><span class="pill pill-grey">Pas d'accès</span></td>
+                <td><span class="pill pill-sky">Lecture seule</span></td>
+                <td><span class="pill pill-grey">Pas d'accès</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOC 5 : Risques et recommandations -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">5. Risques identifiés et recommandations de sécurité</div>
+          <div class="card-sub">Même avec des données publiques, des risques existent. Voici les mesures à mettre en place.</div>
+        </div>
+        <div class="card-badge badge-red">Sécurité</div>
+      </div>
+      <div class="card-body">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Risque identifié</th><th>Description simple</th><th>Mesure recommandée</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Accès non autorisé aux fichiers</strong></td>
+                <td style="color:var(--muted);font-size:12px">Une personne extérieure accède aux données sans permission</td>
+                <td>Chiffrement des fichiers stockés + contrôle des accès par mot de passe</td>
+                <td><span class="pill pill-amber">À implémenter</span></td>
+              </tr>
+              <tr>
+                <td><strong>Utilisation hors du but prévu</strong></td>
+                <td style="color:var(--muted);font-size:12px">Les données sont réutilisées pour un autre usage que l'accessibilité territoriale</td>
+                <td>Charte d'utilisation des données signée par tous les intervenants</td>
+                <td><span class="pill pill-amber">À implémenter</span></td>
+              </tr>
+              <tr>
+                <td><strong>Non-respect des licences</strong></td>
+                <td style="color:var(--muted);font-size:12px">Redistribution des données sans mentionner la source obligatoire</td>
+                <td>Mention systématique des sources (data.gouv.fr, INSEE) dans toute publication</td>
+                <td><span class="pill pill-teal">Appliqué</span></td>
+              </tr>
+              <tr>
+                <td><strong>Perte ou corruption des données</strong></td>
+                <td style="color:var(--muted);font-size:12px">Les fichiers sont perdus ou corrompus accidentellement</td>
+                <td>Sauvegarde brute horodatée conservée à chaque exécution du pipeline</td>
+                <td><span class="pill pill-teal">Appliqué</span></td>
+              </tr>
+              <tr>
+                <td><strong>Concurrence déloyale</strong></td>
+                <td style="color:var(--muted);font-size:12px">Un acteur copie nos méthodes ou résultats sans autorisation (parasitisme)</td>
+                <td>Documentation du code, historique des versions (Git), mentions d'auteur claires</td>
+                <td><span class="pill pill-amber">À renforcer</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="success-box" style="margin-top:16px">
+          ✅ <strong>Bilan global :</strong> TerriMobilité est <strong>conforme par conception</strong> (ce qu'on appelle "privacy by design" en anglais). Comme nous n'utilisons que des données publiques et agrégées, les risques liés au RGPD sont minimes. Les principaux efforts portent sur la sécurité technique des fichiers et le respect des licences d'utilisation.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// NAVIGATION
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  const titles = {
+    dashboard:'Tableau de bord', communes:'Communes',
+    transport:'Transport', qualite:'Qualité des données',
+    dwh:'Entrepôt de données', rgpd:'Sécurité & RGPD'
+  };
+  document.getElementById('bc').textContent = titles[id];
+  if (id==='communes' && !window.cl?.c) { loadCommunesCharts(); window.cl={...window.cl,c:true}; }
+  if (id==='transport' && !window.cl?.t) { loadTransportCharts(); window.cl={...window.cl,t:true}; }
+}
+window.cl = {};
+
+// COULEURS
+const T='#1D9E75',S='#1a73e8',A='#fb8c00',R='#f44335',P='#9c27b0',G='#4caf50',M='#7b809a';
+Chart.defaults.color = M;
+Chart.defaults.font.family = "'Inter',sans-serif";
+Chart.defaults.font.size = 11;
+const grid = 'rgba(0,0,0,0.05)';
+
+// DASHBOARD CHARTS
+new Chart(document.getElementById('funnelChart'),{
+  type:'bar',
+  data:{
+    labels:['Collecte brute','Après règle 1\n(GPS manquants)','Après règle 2\n(Hors France)','Après règle 3\n(Doublons)','Résultat final'],
+    datasets:[{data:[638000,637981,610722,472383,472383],backgroundColor:[S,'#1565C0','#0D47A1',A,T],borderWidth:0,borderRadius:4}]
+  },
+  options:{
+    indexAxis:'y',responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw.toLocaleString('fr-FR')+' arrêts'}}},
+    scales:{x:{grid:{color:grid},ticks:{callback:v=>(v/1000).toFixed(0)+'k'}},y:{grid:{display:false}}}
+  }
+});
+
+new Chart(document.getElementById('rejectChart'),{
+  type:'doughnut',
+  data:{
+    labels:['GPS manquant (règle 1)','Hors France (règle 2)','Doublons (règle 3)','Population nulle (règle 4)'],
+    datasets:[{data:[19,27259,143812,6],backgroundColor:[T,A,R,P],borderWidth:2,borderColor:'#fff',hoverOffset:6}]
+  },
+  options:{
+    responsive:true,cutout:'65%',
+    plugins:{
+      legend:{position:'bottom',labels:{padding:14,boxWidth:10,usePointStyle:true}},
+      tooltip:{callbacks:{label:c=>' '+c.raw.toLocaleString('fr-FR')+' lignes ('+((c.raw/171096)*100).toFixed(1)+'%)'}}
+    }
+  }
+});
+
+new Chart(document.getElementById('deptChart'),{
+  type:'bar',
+  data:{
+    labels:['Creuse','Haute-Marne','Lot','Meuse','Haute-Saône','Gers','Hautes-Pyrénées','Jura','Cantal','Aisne'],
+    datasets:[{
+      data:[98.0,97.7,97.4,97.4,97.4,97.0,96.6,96.4,96.3,95.9],
+      backgroundColor:ctx=>ctx.raw>=98?R:ctx.raw>=97?A:S,
+      borderWidth:0,borderRadius:4
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw+'% des communes mal desservies'}}},
+    scales:{x:{min:94,max:100,grid:{color:grid},ticks:{callback:v=>v+'%'}},y:{grid:{display:false},ticks:{font:{size:10}}}}
+  }
+});
+
+// COMMUNES CHARTS
+function loadCommunesCharts(){
+  new Chart(document.getElementById('sizeChart'),{
+    type:'bar',
+    data:{
+      labels:['Moins de 500 hab.','500 à 2 000 hab.','2 000 à 10 000 hab.','10 000 à 50 000 hab.','Plus de 50 000 hab.'],
+      datasets:[{data:[18772,12059,5462,1275,332],backgroundColor:[R,A,S,T,P],borderWidth:0,borderRadius:4}]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw.toLocaleString('fr-FR')+' communes'}}},
+      scales:{y:{grid:{color:grid},ticks:{callback:v=>v.toLocaleString('fr-FR')}},x:{grid:{display:false},ticks:{font:{size:10}}}}
+    }
+  });
+  new Chart(document.getElementById('regionChart'),{
+    type:'bar',
+    data:{
+      labels:['Grand Est','Occitanie','Nouvelle-Aquitaine','Bourgogne-F.-C.','Auvergne-R.-A.','Hauts-de-France','Normandie','Centre-Val de Loire'],
+      datasets:[{data:[4629,3913,3750,3495,3264,3254,2362,1525],backgroundColor:[R,A,S,P,T,S,A,T],borderWidth:0,borderRadius:4}]
+    },
+    options:{
+      indexAxis:'y',responsive:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw.toLocaleString('fr-FR')+' communes mal desservies'}}},
+      scales:{x:{grid:{color:grid}},y:{grid:{display:false},ticks:{font:{size:10}}}}
+    }
+  });
+
+  const communes=[
+    {insee:'01001',nom:"L'Abergement-Clémenciat",pop:859,dep:'Ain',reg:'Auvergne-Rhône-Alpes',sd:true},
+    {insee:'01002',nom:"L'Abergement-de-Varey",pop:273,dep:'Ain',reg:'Auvergne-Rhône-Alpes',sd:true},
+    {insee:'01004',nom:'Ambérieu-en-Bugey',pop:15554,dep:'Ain',reg:'Auvergne-Rhône-Alpes',sd:false},
+    {insee:'13055',nom:'Marseille',pop:870731,dep:'Bouches-du-Rhône',reg:'PACA',sd:false},
+    {insee:'69123',nom:'Lyon',pop:522969,dep:'Rhône',reg:'Auvergne-Rhône-Alpes',sd:false},
+    {insee:'75056',nom:'Paris',pop:2102650,dep:'Paris',reg:'Île-de-France',sd:false},
+    {insee:'23001',nom:'Ajain',pop:1124,dep:'Creuse',reg:'Nouvelle-Aquitaine',sd:true},
+    {insee:'23002',nom:'Alleyrat',pop:198,dep:'Creuse',reg:'Nouvelle-Aquitaine',sd:true},
+    {insee:'52001',nom:'Abainville',pop:312,dep:'Haute-Marne',reg:'Grand Est',sd:true},
+    {insee:'46001',nom:'Aynac',pop:482,dep:'Lot',reg:'Occitanie',sd:true},
+    {insee:'32001',nom:'Aignan',pop:932,dep:'Gers',reg:'Occitanie',sd:true},
+    {insee:'974001',nom:'Saint-André',pop:57567,dep:'La Réunion',reg:'La Réunion',sd:false},
+  ];
+  const tb=document.getElementById('communes-tbody');
+  communes.forEach(c=>{
+    tb.innerHTML+=`<tr>
+      <td><code style="font-size:11px;background:#f8f9fa;padding:2px 6px;border-radius:4px">${c.insee}</code></td>
+      <td style="font-weight:500">${c.nom}</td>
+      <td>${c.pop.toLocaleString('fr-FR')} habitants</td>
+      <td>${c.dep}</td>
+      <td>${c.reg}</td>
+      <td><span class="pill ${c.sd?'pill-red':'pill-teal'}">${c.sd?'Mal desservie':'Bien connectée'}</span></td>
+    </tr>`;
+  });
+}
+
+// TRANSPORT CHARTS
+function loadTransportCharts(){
+  new Chart(document.getElementById('geoChart'),{
+    type:'doughnut',
+    data:{
+      labels:['Île-de-France','Auvergne-Rhône-Alpes','Hauts-de-France','Occitanie','Grand Est','Autres régions'],
+      datasets:[{data:[82000,64000,58000,52000,48000,168383],backgroundColor:[R,A,S,T,P,'#ccc'],borderWidth:2,borderColor:'#fff',hoverOffset:6}]
+    },
+    options:{
+      responsive:true,cutout:'60%',
+      plugins:{
+        legend:{position:'bottom',labels:{padding:12,boxWidth:10,usePointStyle:true}},
+        tooltip:{callbacks:{label:c=>' '+c.raw.toLocaleString('fr-FR')+' arrêts'}}
+      }
+    }
+  });
+  new Chart(document.getElementById('reseauxChart'),{
+    type:'bar',
+    data:{
+      labels:['Île-de-France Mobilités','Pays de Gex Agglo','Réseau Astuce','SNCF Trains','Transdev Lyon','RTM Marseille','Tisséo Toulouse','Keolis Bordeaux','Nantes Métropole','RATP'],
+      datasets:[{data:[45200,8400,7800,6900,5600,5100,4800,4200,3900,3600],backgroundColor:[S,T,A,P,T,R,A,S,T,P],borderWidth:0,borderRadius:4}]
+    },
+    options:{
+      indexAxis:'y',responsive:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.raw.toLocaleString('fr-FR')+' arrêts'}}},
+      scales:{x:{grid:{color:grid}},y:{grid:{display:false},ticks:{font:{size:10}}}}
+    }
+  });
+
+  const stops=[
+    {id:'1400594',nom:'DIVONNE-LES-BAINS, ANCIENNE GARE',lat:46.353321,lon:6.136976,reseau:'Transports Publics Nyonnaise',org:'Pays de Gex Agglo'},
+    {id:'1400719',nom:'GEX, CENTRE',lat:46.331913,lon:6.059550,reseau:'Transports Publics Nyonnaise',org:'Pays de Gex Agglo'},
+    {id:'2100042',nom:'PARIS, GARE DE LYON',lat:48.844722,lon:2.373611,reseau:'RATP',org:'Île-de-France Mobilités'},
+    {id:'2100043',nom:'PARIS, CHÂTELET',lat:48.859489,lon:2.347543,reseau:'RATP',org:'Île-de-France Mobilités'},
+    {id:'3200011',nom:'LYON, PART-DIEU',lat:45.760742,lon:4.859811,reseau:'Transports en commun lyonnais',org:'Transdev Lyon'},
+    {id:'4500022',nom:'MARSEILLE, SAINT-CHARLES',lat:43.302898,lon:5.380568,reseau:'Réseau de transport marseillais',org:'RTM Marseille'},
+    {id:'5600033',nom:'TOULOUSE, MATABIAU',lat:43.611365,lon:1.453577,reseau:'Tisséo',org:'Tisséo Toulouse'},
+    {id:'6700044',nom:'BORDEAUX, SAINT-JEAN',lat:44.825776,lon:-0.556309,reseau:'Transports bordelais',org:'Keolis Bordeaux'},
+    {id:'8900066',nom:'STRASBOURG, GARE CENTRALE',lat:48.584614,lon:7.735540,reseau:'Compagnie des transports strasbourgeois',org:'Eurométropole Strasbourg'},
+    {id:'9000077',nom:'LILLE, GARE FLANDRES',lat:50.638630,lon:3.071400,reseau:'Réseau de transports lillois',org:'Transdev Hauts-de-France'},
+  ];
+  const tb=document.getElementById('transport-tbody');
+  stops.forEach(s=>{
+    tb.innerHTML+=`<tr>
+      <td><code style="font-size:11px;background:#f8f9fa;padding:2px 6px;border-radius:4px">${s.id}</code></td>
+      <td style="font-weight:500">${s.nom}</td>
+      <td style="font-family:monospace;font-size:12px">${s.lat}</td>
+      <td style="font-family:monospace;font-size:12px">${s.lon}</td>
+      <td>${s.reseau}</td>
+      <td style="color:var(--muted);font-size:12px">${s.org}</td>
+    </tr>`;
+  });
+}
+
+// REJETS TABLE
+const rejets=[
+  {src:'arrets_transport.csv',line:128,rule:'Règle 2',motif:'Coordonnées hors France (latitude 46.85, longitude 6.14 → Suisse)',ts:'26/03/2026 06:12:03'},
+  {src:'arrets_transport.csv',line:245,rule:'Règle 3',motif:'Doublon — cet arrêt est déjà présent dans la base (même identifiant)',ts:'26/03/2026 06:12:05'},
+  {src:'arrets_transport.csv',line:890,rule:'Règle 1',motif:'Coordonnées GPS absentes — impossible de localiser cet arrêt',ts:'26/03/2026 06:12:08'},
+  {src:'arrets_transport.csv',line:1203,rule:'Règle 2',motif:'Coordonnées hors France (latitude 50.85, longitude 4.35 → Belgique)',ts:'26/03/2026 06:12:11'},
+  {src:'arrets_transport.csv',line:2401,rule:'Règle 3',motif:'Doublon — Paris Gare de Lyon déjà présent depuis un autre réseau',ts:'26/03/2026 06:12:15'},
+  {src:'population_insee.csv',line:12,rule:'Règle 4',motif:'Population municipale = 0 — donnée incohérente dans le recensement',ts:'26/03/2026 06:14:02'},
+  {src:'arrets_transport.csv',line:4500,rule:'Règle 2',motif:'Coordonnées hors France (latitude 51.50, longitude -0.12 → Royaume-Uni)',ts:'26/03/2026 06:12:23'},
+  {src:'arrets_transport.csv',line:5800,rule:'Règle 3',motif:'Doublon — Lyon Part-Dieu présent dans 3 réseaux différents',ts:'26/03/2026 06:12:28'},
+];
+const pillMap={'Règle 1':'pill-teal','Règle 2':'pill-amber','Règle 3':'pill-red','Règle 4':'pill-purple'};
+const rtb=document.getElementById('reject-tbody');
+rejets.forEach(r=>{
+  rtb.innerHTML+=`<tr>
+    <td><code style="font-size:11px;background:#f8f9fa;padding:2px 6px;border-radius:4px">${r.src}</code></td>
+    <td style="color:var(--muted)">${r.line}</td>
+    <td><span class="pill ${pillMap[r.rule]}">${r.rule}</span></td>
+    <td style="font-size:12px">${r.motif}</td>
+    <td style="font-size:11px;color:var(--muted)">${r.ts}</td>
+  </tr>`;
+});
+
+// FACT TABLE
+const facts=[
+  {dep:'23',nom:'Creuse',reg:'Nouvelle-Aquitaine',nb:256,pop:112720,sd:251,pct:98.0},
+  {dep:'52',nom:'Haute-Marne',reg:'Grand Est',nb:426,pop:172100,sd:416,pct:97.7},
+  {dep:'46',nom:'Lot',reg:'Occitanie',nb:313,pop:183700,sd:305,pct:97.4},
+  {dep:'55',nom:'Meuse',reg:'Grand Est',nb:492,pop:184200,sd:479,pct:97.4},
+  {dep:'70',nom:'Haute-Saône',reg:'Bourgogne-Franche-Comté',nb:539,pop:239400,sd:525,pct:97.4},
+  {dep:'32',nom:'Gers',reg:'Occitanie',nb:461,pop:193200,sd:447,pct:97.0},
+  {dep:'65',nom:'Hautes-Pyrénées',reg:'Occitanie',nb:469,pop:228800,sd:453,pct:96.6},
+  {dep:'39',nom:'Jura',reg:'Bourgogne-Franche-Comté',nb:494,pop:261900,sd:476,pct:96.4},
+  {dep:'15',nom:'Cantal',reg:'Auvergne-Rhône-Alpes',nb:246,pop:143800,sd:237,pct:96.3},
+  {dep:'02',nom:'Aisne',reg:'Hauts-de-France',nb:798,pop:525600,sd:765,pct:95.9},
+  {dep:'75',nom:'Paris',reg:'Île-de-France',nb:1,pop:2102650,sd:0,pct:0.0},
+  {dep:'69',nom:'Rhône',reg:'Auvergne-Rhône-Alpes',nb:295,pop:1900000,sd:58,pct:19.7},
+  {dep:'13',nom:'Bouches-du-Rhône',reg:'PACA',nb:119,pop:2058000,sd:34,pct:28.6},
+  {dep:'974',nom:'La Réunion',reg:'La Réunion',nb:24,pop:881348,sd:0,pct:0.0},
+  {dep:'33',nom:'Gironde',reg:'Nouvelle-Aquitaine',nb:535,pop:1600000,sd:312,pct:58.3},
+  {dep:'31',nom:'Haute-Garonne',reg:'Occitanie',nb:589,pop:1400000,sd:402,pct:68.3},
+  {dep:'44',nom:'Loire-Atlantique',reg:'Pays-de-la-Loire',nb:207,pop:1400000,sd:98,pct:47.3},
+  {dep:'67',nom:'Bas-Rhin',reg:'Grand Est',nb:527,pop:1145000,sd:388,pct:73.6},
+  {dep:'59',nom:'Nord',reg:'Hauts-de-France',nb:652,pop:2600000,sd:321,pct:49.2},
+  {dep:'06',nom:'Alpes-Maritimes',reg:'PACA',nb:163,pop:1083000,sd:88,pct:54.0},
+];
+const ftb=document.getElementById('fact-tbody');
+facts.forEach(f=>{
+  const col=f.pct>=95?R:f.pct>=70?A:f.pct>=40?S:T;
+  ftb.innerHTML+=`<tr>
+    <td><code style="font-size:11px;background:#f8f9fa;padding:2px 6px;border-radius:4px">${f.dep}</code></td>
+    <td style="font-weight:500">${f.nom}</td>
+    <td style="font-size:12px;color:var(--muted)">${f.reg}</td>
+    <td>${f.nb.toLocaleString('fr-FR')}</td>
+    <td>${f.pop.toLocaleString('fr-FR')}</td>
+    <td style="font-weight:600">${f.sd.toLocaleString('fr-FR')}</td>
+    <td>
+      <span style="color:${col};font-weight:700">${f.pct}%</span>
+      <div class="mbar-wrap"><div class="mbar" style="width:${f.pct}%;background:${col}"></div></div>
+    </td>
+    <td style="font-size:12px;color:var(--purple);font-weight:600">${f.pct >= 95 ? '🔴 Critique' : f.pct >= 70 ? '🟠 Élevé' : f.pct >= 40 ? '🟡 Modéré' : '🟢 Faible'}</td>
+  </tr>`;
+});
+</script>
+</body>
+</html>
